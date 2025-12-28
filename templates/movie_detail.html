@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 {% load static %}
+{% load session_tags %}
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
@@ -38,24 +39,80 @@
   </div>
 
   <button id="open-review-form" class="btn-small">✍️ Написать отзыв</button>
-    <!-- Модальное окно -->
-    <div id="review-modal" class="modal hidden">
-      <div class="modal-content">
-        <span id="close-modal" class="close-button">&times;</span>
-        <h2>Оставить отзыв</h2>
-        <form method="POST" action="{% url 'add_review' movie.pk %}">
-          {% csrf_token %}
-          <label for="text">Отзыв:</label>
-          <textarea name="text" id="text" rows="5" required></textarea>
+     <!-- Модальное окно с обновлённой формой -->
+  <div id="review-modal" class="modal hidden">
+    <div class="modal-content">
+      <span id="close-modal" class="close-button">&times;</span>
+      <h2>Оставить отзыв</h2>
 
-          <label for="rating">Рейтинг (1–10):</label>
-          <input type="number" name="rating" id="rating" min="1" max="10" required>
-
-          <button type="submit" class="btn-small submit-btn">Отправить</button>
-        </form>
+      {% with draft_exists=request.session|get_item:"review_draft_"|add:movie.pk %}
+      {% if draft_exists %}
+      <div class="draft-notice">
+        <p>У вас есть сохранённый черновик. Он загружен в форму ниже.</p>
       </div>
-    </div>
+      {% endif %}
 
+     <!-- В вашей форме отзыва -->
+<form method="POST" action="{% url 'add_review' movie.pk %}" id="review-form">
+  {% csrf_token %}
+  <label for="text">Отзыв:</label>
+  <textarea name="text" id="text" rows="5" required>{{ draft_data.text }}</textarea>
+
+  <label for="rating">Рейтинг (1-10):</label>
+  <input type="number" name="rating" id="rating" min="1" max="10"
+         value="{{ draft_data.rating }}" required>
+
+  <button type="submit" class="btn-small submit-btn">Опубликовать</button>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const textarea = document.getElementById('text');
+  const ratingInput = document.getElementById('rating');
+  const movieId = {{ movie.pk }};
+
+  // Загружаем сохранённый черновик при загрузке страницы
+  function loadDraft() {
+    fetch(`/get_review_draft/${movieId}/`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.text) textarea.value = data.text;
+        if (data.rating) ratingInput.value = data.rating;
+      });
+  }
+
+  // Автосохранение при изменении
+  function saveDraft() {
+    const draft = {
+      text: textarea.value,
+      rating: ratingInput.value
+    };
+
+    fetch(`/save_review_draft/${movieId}/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+      },
+      body: JSON.stringify(draft)
+    });
+  }
+
+  // Таймер для отложенного сохранения
+  let saveTimer;
+  [textarea, ratingInput].forEach(el => {
+    el.addEventListener('input', () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveDraft, 1000);
+    });
+  });
+
+  loadDraft();
+});
+</script>
+      {% endwith %}
+    </div>
+  </div>
   <!-- Скрываемая секция отзывов -->
   <div id="reviews-section" class="reviews-section hidden">
     <h2 class="section-heading">Отзывы</h2>

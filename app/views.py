@@ -7,7 +7,27 @@ from django.db.models import Q
 from django.views.generic import ListView
 from django.db.models import Q
 from .models import Movie
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+import json
 
+@csrf_exempt  # Временное решение для упрощения, в продакшене используйте правильную CSRF-защиту
+def save_review_draft(request, movie_id):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            request.session[f'review_draft_{movie_id}'] = {
+                'text': data.get('text', ''),
+                'rating': data.get('rating', '')
+            }
+            return JsonResponse({'status': 'success'})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    return JsonResponse({'status': 'error'}, status=405)
+
+def get_review_draft(request, movie_id):
+    draft = request.session.get(f'review_draft_{movie_id}', {})
+    return JsonResponse(draft)
 class SearchView(ListView):
     template_name = "movies.html"
     model = Movie
@@ -77,15 +97,27 @@ class MovieDetailView(DetailView):
 from django.views.generic.edit import FormView
 from .forms import ReviewForm
 
+
 class AddReviewView(FormView):
     form_class = ReviewForm
+    template_name = 'movie_detail.html'
+
+    def get_initial(self):
+        movie_id = self.kwargs['pk']
+        return self.request.session.get(f'review_draft_{movie_id}', {})
 
     def form_valid(self, form):
+        movie_id = self.kwargs['pk']
         review = form.save(commit=False)
         review.user = self.request.user
-        review.movie_id = self.kwargs['pk']
+        review.movie_id = movie_id
         review.save()
-        return redirect('movie_detail', pk=self.kwargs['pk'])
+
+        # Удаляем черновик после успешной публикации
+        if f'review_draft_{movie_id}' in self.request.session:
+            del self.request.session[f'review_draft_{movie_id}']
+
+        return redirect('movie_detail', pk=movie_id)
 
 class ListView(ListView):
     template_name = 'lists.html'

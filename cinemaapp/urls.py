@@ -19,7 +19,8 @@ from django.urls import path, include
 from accounts.views import profile_view
 from django.conf import settings
 from django.conf.urls.static import static
-from django.urls import path
+from django.urls import path, include
+from django.contrib import admin
 from app.views  import rate_movie
 
 

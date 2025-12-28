@@ -1,8 +1,12 @@
 from django.urls import path
 from .views import  toggle_favorite, rate_movie, live_search, AjaxSearchView, HomePageView, MovieListView, ListView, UserListView, ReviewListView, MovieDetailView,SearchView,AddReviewView
+from django.urls import path
+from git remote add origin https://github.com/mforseale/seeleboxd.git.views import save_review_draft, get_review_draft
 
 urlpatterns = [
     path('', HomePageView.as_view(), name='home'),
+    path('save_review_draft/<int:movie_id>/', save_review_draft, name='save_review_draft'),
+    path('get_review_draft/<int:movie_id>/', get_review_draft, name='get_review_draft'),
     path('movies/', MovieListView.as_view(), name='movies'),
     path('movies/<int:pk>/', MovieDetailView.as_view(), name='movie_detail'),
     path('movies/<int:movie_id>/', MovieDetailView.as_view(), name='movie_detail'),

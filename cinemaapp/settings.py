@@ -24,8 +24,12 @@ MEDIA_ROOT = BASE_DIR / 'media'
 #AUTH_USER_MODEL = 'app.User'
 
 ALLOWED_HOSTS = []
-SESSION_COOKIE_AGE = 1800
+# Убедитесь, что эти настройки есть в settings.py
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'  # По умолчанию
+SESSION_COOKIE_AGE = 1209600  # 2 недели (в секундах) - время жизни сессии
 # Application definition
+CSRF_HEADER_NAME = 'HTTP_X_CSRFTOKEN'
+CSRF_COOKIE_HTTPONLY = False
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -38,7 +42,25 @@ INSTALLED_APPS = [
     'accounts',
     'social_django',
     'cinemaapp',
+    'django.contrib.sites',
+    'allauth',
+    'allauth.account',
+    'allauth.socialaccount',
+    'allauth.socialaccount.providers.google',
+    'allauth.socialaccount.providers.github',
+    'allauth.socialaccount.providers.vk',
+
+
 ]
+SITE_ID = 1
+
+AUTHENTICATION_BACKENDS = [
+    'django.contrib.auth.backends.ModelBackend',
+    'allauth.account.auth_backends.AuthenticationBackend',
+]
+ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_USERNAME_REQUIRED = True
+ACCOUNT_EMAIL_VERIFICATION = "optional"  # or "mandatory"
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -48,6 +70,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 
 ROOT_URLCONF = 'cinemaapp.urls'
